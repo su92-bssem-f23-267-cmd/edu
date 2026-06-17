@@ -1,0 +1,17 @@
+{
+  "name": "EduPulse School & Tuition Institute Management System",
+  "short_name": "EduPulse",
+  "description": "Next-generation School & Tuition Institute Management SaaS app.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#2563EB",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ]
+}

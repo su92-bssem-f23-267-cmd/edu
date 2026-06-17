@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: school_management_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: school_management
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: school_management_backend
+    restart: always
+    ports:
+      - "3001:3001"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/school_management?schema=public
+      PORT: 3001
+      FRONTEND_URL: http://localhost:3000
+      JWT_ACCESS_SECRET: super-secret-access-key-123!
+      JWT_REFRESH_SECRET: super-secret-refresh-key-456!
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      BCRYPT_ROUNDS: 12
+      MAIL_HOST: mailhog
+      MAIL_PORT: 1025
+      MAIL_USER: null
+      MAIL_PASSWORD: null
+      MAIL_FROM: '"School Management" <noreply@school.com>'
+    depends_on:
+      - db
+
+volumes:
+  postgres_data:

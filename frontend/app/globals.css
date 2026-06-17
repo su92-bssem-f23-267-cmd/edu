@@ -1,0 +1,331 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background-dynamic: #F8FAFC;
+  --dark-blue-dynamic: #0F172A;
+  --black-accent-dynamic: #111827;
+  --card-bg-dynamic: rgba(255, 255, 255, 0.75);
+  --card-border-dynamic: rgba(255, 255, 255, 0.5);
+  --shadow-glass-dynamic: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+  --shadow-glass-hover-dynamic: 0 12px 40px 0 rgba(31, 38, 135, 0.12);
+  --border-color-dynamic: #E2E8F0;
+}
+
+.dark {
+  --background-dynamic: #0A0F1E;
+  --dark-blue-dynamic: #F8FAFC;
+  --black-accent-dynamic: #FFFFFF;
+  --card-bg-dynamic: rgba(15, 23, 42, 0.85);
+  --card-border-dynamic: rgba(255, 255, 255, 0.08);
+  --shadow-glass-dynamic: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
+  --shadow-glass-hover-dynamic: 0 12px 40px 0 rgba(0, 0, 0, 0.5);
+  --border-color-dynamic: #1E293B;
+}
+
+@theme {
+  --color-primary-blue: #2563EB;
+  --color-dark-blue: var(--dark-blue-dynamic);
+  --color-neon-blue: #38BDF8;
+  --color-light-bg: var(--background-dynamic);
+  --color-black-accent: var(--black-accent-dynamic);
+  --color-border-dyn: var(--border-color-dynamic);
+  
+  --shadow-glass: var(--shadow-glass-dynamic);
+  --shadow-glass-hover: var(--shadow-glass-hover-dynamic);
+}
+
+body {
+  background-color: var(--background-dynamic);
+  color: var(--dark-blue-dynamic);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+}
+
+/* Glassmorphism utilities */
+.glass-panel {
+  background: var(--card-bg-dynamic);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--card-border-dynamic);
+  box-shadow: var(--shadow-glass-dynamic);
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Root scaling classes */
+html.font-scale-100 {
+  font-size: 16px;
+}
+html.font-scale-110 {
+  font-size: 17.6px;
+}
+html.font-scale-120 {
+  font-size: 19.2px;
+}
+
+/* Scrollbar support */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.3);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.5);
+}
+
+/* Floating Animation */
+@keyframes float {
+  0% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(3deg); }
+  100% { transform: translateY(0px) rotate(0deg); }
+}
+
+@keyframes float-reverse {
+  0% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(10px) rotate(-3deg); }
+  100% { transform: translateY(0px) rotate(0deg); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: float-reverse 7s ease-in-out infinite;
+}
+
+/* FullCalendar Custom Theme Overrides */
+.fc-theme-custom {
+  /* Day headers: Sun, Mon, Tue, etc. */
+  .fc-col-header-cell-cushion {
+    font-weight: 600 !important;
+    color: var(--dark-blue-dynamic) !important;
+    font-size: 0.85rem !important;
+    padding: 10px 0 !important;
+    text-decoration: none !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.05em !important;
+  }
+
+  /* Calendar cell numbers */
+  .fc-daygrid-day-number {
+    font-weight: 600 !important;
+    color: var(--dark-blue-dynamic) !important;
+    font-size: 0.85rem !important;
+    padding: 8px 10px !important;
+    text-decoration: none !important;
+    opacity: 0.8;
+  }
+
+  .fc-day-other .fc-daygrid-day-number {
+    opacity: 0.3 !important;
+  }
+
+  /* Row heights & cell borders */
+  .fc-scrollgrid {
+    border-radius: 1rem !important;
+    overflow: hidden !important;
+    border: 1px solid var(--border-color-dynamic) !important;
+  }
+
+  .fc-theme-standard td, .fc-theme-standard th {
+    border-color: var(--border-color-dynamic) !important;
+  }
+
+  /* Event styling defaults */
+  .fc-event {
+    border-radius: 6px !important;
+    padding: 2.5px 6px !important;
+    font-size: 0.725rem !important;
+    font-weight: 600 !important;
+    border: none !important;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  .fc-event:hover {
+    transform: translateY(-1.5px) !important;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06) !important;
+    cursor: pointer !important;
+  }
+
+  /* Block events (all-day/span events like holidays, leaves) */
+  .fc-daygrid-block-event {
+    margin-top: 4px !important;
+    margin-bottom: 4px !important;
+    padding: 4px 8px !important;
+  }
+
+  /* Dot events (timed events like classes) */
+  .fc-daygrid-dot-event {
+    background-color: rgba(37, 99, 235, 0.08) !important;
+    color: #1e40af !important;
+    padding: 3px 6px !important;
+    margin-top: 3px !important;
+    margin-bottom: 3px !important;
+    border-radius: 6px !important;
+    border-left: 3.5px solid #2563EB !important;
+  }
+  
+  .dark .fc-daygrid-dot-event {
+    background-color: rgba(56, 189, 248, 0.15) !important;
+    color: #38bdf8 !important;
+    border-left: 3.5px solid #38bdf8 !important;
+  }
+
+  .fc-daygrid-event-dot {
+    display: none !important; /* hide default dot */
+  }
+
+  .fc-event-time {
+    font-weight: 700 !important;
+    margin-right: 6px !important;
+    color: currentColor !important;
+    opacity: 0.9 !important;
+  }
+
+  .fc-event-title {
+    font-weight: 600 !important;
+    color: currentColor !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+  }
+
+  /* Specific event type styling based on class names */
+  
+  /* Holiday events (green) */
+  .fc-event-holiday {
+    background-color: rgba(16, 185, 129, 0.12) !important;
+    color: #065f46 !important;
+    border-left: 3.5px solid #10b981 !important;
+  }
+  .dark .fc-event-holiday {
+    background-color: rgba(52, 211, 153, 0.18) !important;
+    color: #34d399 !important;
+    border-left: 3.5px solid #34d399 !important;
+  }
+
+  /* Exam events (red) */
+  .fc-event-exam {
+    background-color: rgba(244, 63, 94, 0.1) !important;
+    color: #9f1239 !important;
+    border-left: 3.5px solid #f43f5e !important;
+  }
+  .dark .fc-event-exam {
+    background-color: rgba(251, 113, 133, 0.18) !important;
+    color: #fda4af !important;
+    border-left: 3.5px solid #fda4af !important;
+  }
+
+  /* Leave events (orange/amber) */
+  .fc-event-leave {
+    background-color: rgba(245, 158, 11, 0.12) !important;
+    color: #92400e !important;
+    border-left: 3.5px solid #f59e0b !important;
+  }
+  .dark .fc-event-leave {
+    background-color: rgba(251, 191, 36, 0.18) !important;
+    color: #fcd34d !important;
+    border-left: 3.5px solid #fbbf24 !important;
+  }
+
+  /* Other Event types (purple) */
+  .fc-event-event {
+    background-color: rgba(139, 92, 246, 0.1) !important;
+    color: #5b21b6 !important;
+    border-left: 3.5px solid #8b5cf6 !important;
+  }
+  .dark .fc-event-event {
+    background-color: rgba(167, 139, 250, 0.18) !important;
+    color: #c084fc !important;
+    border-left: 3.5px solid #a78bfa !important;
+  }
+
+  /* Toolbar styling */
+  .fc-toolbar {
+    margin-bottom: 1.5rem !important;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .fc-toolbar-title {
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    color: var(--dark-blue-dynamic) !important;
+  }
+
+  /* Button styling */
+  .fc-button {
+    background-color: transparent !important;
+    border: 1px solid var(--border-color-dynamic) !important;
+    color: var(--dark-blue-dynamic) !important;
+    font-weight: 600 !important;
+    font-size: 0.8rem !important;
+    text-transform: capitalize !important;
+    padding: 0.4rem 0.8rem !important;
+    border-radius: 0.5rem !important;
+    transition: all 0.2s ease !important;
+    box-shadow: none !important;
+  }
+
+  .fc-button:hover {
+    background-color: rgba(37, 99, 235, 0.05) !important;
+    border-color: #2563EB !important;
+  }
+  .dark .fc-button:hover {
+    background-color: rgba(56, 189, 248, 0.1) !important;
+    border-color: #38BDF8 !important;
+  }
+
+  .fc-button-active {
+    background-color: #2563EB !important;
+    border-color: #2563EB !important;
+    color: #ffffff !important;
+  }
+  .dark .fc-button-active {
+    background-color: #38BDF8 !important;
+    border-color: #38BDF8 !important;
+    color: #0A0F1E !important;
+  }
+
+  .fc-button-group {
+    border-radius: 0.5rem;
+    overflow: hidden;
+    gap: 1px;
+  }
+
+  .fc-button-group .fc-button {
+    border-radius: 0 !important;
+  }
+
+  /* Today highlight */
+  .fc-day-today {
+    background-color: rgba(37, 99, 235, 0.03) !important;
+  }
+  .dark .fc-day-today {
+    background-color: rgba(56, 189, 248, 0.03) !important;
+  }
+
+  /* More link */
+  .fc-daygrid-more-link {
+    font-size: 0.75rem !important;
+    font-weight: 600 !important;
+    color: #2563EB !important;
+    padding: 2px 4px !important;
+  }
+  .dark .fc-daygrid-more-link {
+    color: #38bdf8 !important;
+  }
+}
+

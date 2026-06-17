@@ -1,0 +1,903 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+
+  @@map("roles")
+}
+
+model User {
+  id                     Int                      @id @default(autoincrement())
+  uuid                   String                   @unique @default(uuid())
+  email                  String                   @unique
+  password               String
+  firstName              String
+  lastName               String
+  phoneNumber            String?
+  isActive               Boolean                  @default(true)
+  isEmailVerified        Boolean                  @default(false)
+  isFirstLogin           Boolean                  @default(true)
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+  roleId                 Int
+  role                   Role                     @relation(fields: [roleId], references: [id])
+  refreshTokens          RefreshToken[]
+  passwordResetTokens    PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
+
+  // Profiles (1-to-1)
+  studentProfile         StudentProfile?
+  teacherProfile         TeacherProfile?
+  parentProfile          ParentProfile?
+
+  // Attendance & Leaves relations
+  markedStudentAttendances StudentAttendance[] @relation("MarkedStudentAttendances")
+  markedTeacherAttendances TeacherAttendance[] @relation("MarkedTeacherAttendances")
+  requestedLeaves          LeaveRequest[]      @relation("RequestedLeaves")
+  reviewedLeaves           LeaveRequest[]      @relation("ReviewedLeaves")
+
+  // Timetables, Holidays, Events relations
+  createdTimetables      Timetable[]         @relation("TimetableCreatedBy")
+  updatedTimetables      Timetable[]         @relation("TimetableUpdatedBy")
+  createdHolidays        Holiday[]           @relation("HolidayCreatedBy")
+  createdEvents          CalendarEvent[]     @relation("EventCreatedBy")
+
+  // Exams & Results relations
+  createdExams           Exam[]              @relation("ExamCreatedBy")
+  createdExamSchedules   ExamSchedule[]      @relation("ExamScheduleCreatedBy")
+  createdQuestions       Question[]          @relation("QuestionCreatedBy")
+  gradedMarks            Mark[]              @relation("MarksGradedBy")
+
+  // Fees, Payments, Messaging relations
+  recordedPayments       Payment[]           @relation("PaymentRecordedBy")
+  notifications          Notification[]      @relation("UserNotifications")
+  announcements          Announcement[]      @relation("AnnouncementCreatedBy")
+  sentMessages           Message[]           @relation("MessageSender")
+  receivedMessages       Message[]           @relation("MessageReceiver")
+
+  // Production features relations
+  auditLogs              AuditLog[]          @relation("UserAuditLogs")
+  uploads                Upload[]            @relation("UserUploads")
+
+  @@index([firstName])
+  @@index([lastName])
+  @@index([email])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  expiresAt DateTime
+  isRevoked Boolean  @default(false)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("refresh_tokens")
+}
+
+model PasswordResetToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("password_reset_tokens")
+}
+
+model EmailVerificationToken {
+  id        Int      @id @default(autoincrement())
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@map("email_verification_tokens")
+}
+
+model Class {
+  id          Int                 @id @default(autoincrement())
+  uuid        String              @unique @default(uuid())
+  name        String              @unique
+  description String?
+  capacity    Int
+  isActive    Boolean             @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  sections    Section[]
+  students    StudentProfile[]
+  assignments TeacherAssignment[]
+  studentAttendances StudentAttendance[]
+  timetables  Timetable[]
+  examSchedules ExamSchedule[]
+  questions     Question[]
+  feeStructures FeeStructure[]
+  announcements Announcement[]
+
+  @@map("classes")
+}
+
+model Section {
+  id             Int                 @id @default(autoincrement())
+  uuid           String              @unique @default(uuid())
+  name           String
+  classId        Int
+  class          Class               @relation(fields: [classId], references: [id], onDelete: Cascade)
+  classTeacherId Int?
+  classTeacher   TeacherProfile?     @relation(fields: [classTeacherId], references: [id], onDelete: SetNull)
+  isActive       Boolean             @default(true)
+  deletedAt      DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  students       StudentProfile[]
+  assignments    TeacherAssignment[]
+  studentAttendances StudentAttendance[]
+  timetables     Timetable[]
+  examSchedules  ExamSchedule[]
+
+  @@unique([classId, name])
+  @@map("sections")
+}
+
+model Subject {
+  id          Int                 @id @default(autoincrement())
+  uuid        String              @unique @default(uuid())
+  name        String              @unique
+  code        String              @unique
+  description String?
+  isActive    Boolean             @default(true)
+  deletedAt   DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  assignments TeacherAssignment[]
+  timetables  Timetable[]
+  examSchedules ExamSchedule[]
+  questions     Question[]
+
+  @@map("subjects")
+}
+
+model TeacherProfile {
+  id            Int                 @id @default(autoincrement())
+  uuid          String              @unique @default(uuid())
+  userId        Int                 @unique
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  employeeId    String              @unique
+  qualification String
+  joiningDate   DateTime
+  gender        String
+  dateOfBirth   DateTime
+  address       String?
+  profileImage  String?
+  deletedAt     DateTime?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  sectionsTaught Section[]
+  assignments    TeacherAssignment[]
+  attendances    TeacherAttendance[]
+  leaveRequests  LeaveRequest[]
+  timetables     Timetable[]
+
+  @@index([employeeId])
+  @@map("teacher_profiles")
+}
+
+model ParentProfile {
+  id                    Int             @id @default(autoincrement())
+  uuid                  String          @unique @default(uuid())
+  userId                Int             @unique
+  user                  User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  occupation            String?
+  address               String?
+  relationshipNotes     String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  deletedAt             DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  students              ParentStudent[]
+
+  @@index([userId])
+  @@map("parent_profiles")
+}
+
+model StudentProfile {
+  id              Int             @id @default(autoincrement())
+  uuid            String          @unique @default(uuid())
+  userId          Int             @unique
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rollNumber      String
+  admissionNumber String          @unique
+  gender          String
+  dateOfBirth     DateTime
+  admissionDate   DateTime
+  address         String?
+  profileImage    String?
+  classId         Int
+  class           Class           @relation(fields: [classId], references: [id])
+  sectionId       Int
+  section         Section         @relation(fields: [sectionId], references: [id])
+  isActive        Boolean         @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  parents         ParentStudent[]
+  attendances     StudentAttendance[]
+  leaveRequests   LeaveRequest[]
+  marks           Mark[]
+  results         Result[]
+  reportCards     ReportCard[]
+  invoices        Invoice[]
+
+  @@unique([sectionId, rollNumber])
+  @@index([rollNumber])
+  @@index([admissionNumber])
+  @@map("student_profiles")
+}
+
+model ParentStudent {
+  id                Int            @id @default(autoincrement())
+  parentId          Int
+  parent            ParentProfile  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  studentId         Int
+  student           StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  relationship      String
+  isPrimaryGuardian Boolean        @default(false)
+  createdAt         DateTime       @default(now())
+
+  @@unique([parentId, studentId])
+  @@map("parent_students")
+}
+
+model TeacherAssignment {
+  id           Int            @id @default(autoincrement())
+  teacherId    Int
+  teacher      TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subjectId    Int
+  subject      Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  classId      Int
+  class        Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  sectionId    Int
+  section      Section        @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  academicYear String
+  deletedAt    DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@unique([teacherId, subjectId, classId, sectionId, academicYear])
+  @@index([teacherId, subjectId, classId, sectionId])
+  @@map("teacher_assignments")
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum LeaveType {
+  SICK
+  CASUAL
+  EMERGENCY
+  PERSONAL
+  OTHER
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model StudentAttendance {
+  id             Int              @id @default(autoincrement())
+  uuid           String           @unique @default(uuid())
+  studentId      Int
+  student        StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classId        Int
+  class          Class            @relation(fields: [classId], references: [id], onDelete: Cascade)
+  sectionId      Int
+  section        Section          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  attendanceDate DateTime
+  status         AttendanceStatus
+  remarks        String?
+  markedBy       Int
+  markedByUser   User             @relation("MarkedStudentAttendances", fields: [markedBy], references: [id])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([studentId, attendanceDate])
+  @@index([attendanceDate])
+  @@index([studentId])
+  @@index([status])
+  @@map("student_attendances")
+}
+
+model TeacherAttendance {
+  id             Int              @id @default(autoincrement())
+  uuid           String           @unique @default(uuid())
+  teacherId      Int
+  teacher        TeacherProfile   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  attendanceDate DateTime
+  status         AttendanceStatus
+  remarks        String?
+  markedBy       Int
+  markedByUser   User             @relation("MarkedTeacherAttendances", fields: [markedBy], references: [id])
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@unique([teacherId, attendanceDate])
+  @@index([attendanceDate])
+  @@index([teacherId])
+  @@index([status])
+  @@map("teacher_attendances")
+}
+
+model LeaveRequest {
+  id                 Int             @id @default(autoincrement())
+  uuid               String          @unique @default(uuid())
+  requesterUserId    Int
+  requesterUser      User            @relation("RequestedLeaves", fields: [requesterUserId], references: [id], onDelete: Cascade)
+  studentId          Int?
+  student            StudentProfile? @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  teacherId          Int?
+  teacher            TeacherProfile? @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  leaveType          LeaveType
+  startDate          DateTime
+  endDate            DateTime
+  reason             String
+  supportingDocument String?
+  emergencyContact   String?
+  status             LeaveStatus     @default(PENDING)
+  reviewedBy         Int?
+  reviewer           User?           @relation("ReviewedLeaves", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  reviewedAt         DateTime?
+  reviewComments     String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([requesterUserId])
+  @@index([studentId])
+  @@index([teacherId])
+  @@index([status])
+  @@index([startDate, endDate])
+  @@map("leave_requests")
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+}
+
+enum EventType {
+  EXAM
+  HOLIDAY
+  MEETING
+  SPORTS
+  CULTURAL
+  ACADEMIC
+  GENERAL
+}
+
+enum TargetAudience {
+  ALL
+  ADMIN
+  TEACHER
+  STUDENT
+  PARENT
+  SPECIFIC_CLASS
+}
+
+model Timetable {
+  id            Int             @id @default(autoincrement())
+  uuid          String          @unique @default(uuid())
+  classId       Int
+  class         Class           @relation(fields: [classId], references: [id], onDelete: Cascade)
+  sectionId     Int
+  section       Section         @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  subjectId     Int
+  subject       Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  teacherId     Int
+  teacher       TeacherProfile  @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  classroom     String
+  dayOfWeek     DayOfWeek
+  startTime     String
+  endTime       String
+  academicYear  String
+  isActive      Boolean         @default(true)
+  createdBy     Int
+  createdByUser User            @relation("TimetableCreatedBy", fields: [createdBy], references: [id])
+  updatedBy     Int?
+  updatedByUser User?           @relation("TimetableUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  deletedAt     DateTime?
+
+  @@index([teacherId])
+  @@index([classId])
+  @@index([sectionId])
+  @@index([dayOfWeek])
+  @@index([academicYear])
+  @@index([startTime])
+  @@map("timetables")
+}
+
+model Holiday {
+  id            Int      @id @default(autoincrement())
+  uuid          String   @unique @default(uuid())
+  title         String
+  description   String?
+  holidayDate   DateTime
+  isRecurring   Boolean  @default(false)
+  createdBy     Int
+  createdByUser User     @relation("HolidayCreatedBy", fields: [createdBy], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([holidayDate])
+  @@map("holidays")
+}
+
+model CalendarEvent {
+  id             Int            @id @default(autoincrement())
+  uuid           String         @unique @default(uuid())
+  title          String
+  description    String?
+  eventType      EventType
+  startDate      DateTime
+  endDate        DateTime
+  location       String?
+  isAllDay       Boolean        @default(false)
+  targetAudience TargetAudience
+  createdBy      Int
+  createdByUser  User           @relation("EventCreatedBy", fields: [createdBy], references: [id])
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  @@index([startDate, endDate])
+  @@map("calendar_events")
+}
+
+enum ExamStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum QuestionType {
+  MCQ
+  SHORT_ANSWER
+  LONG_ANSWER
+  TRUE_FALSE
+}
+
+enum DifficultyLevel {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum ResultStatus {
+  PENDING
+  PUBLISHED
+}
+
+model Exam {
+  id           Int             @id @default(autoincrement())
+  uuid         String          @unique @default(uuid())
+  name         String
+  term         String?
+  academicYear String
+  description  String?
+  startDate    DateTime
+  endDate      DateTime
+  status       ExamStatus      @default(DRAFT)
+  createdBy    Int
+  createdByUser User           @relation("ExamCreatedBy", fields: [createdBy], references: [id])
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
+
+  schedules    ExamSchedule[]
+  results      Result[]
+  reportCards  ReportCard[]
+
+  @@map("exams")
+}
+
+model ExamSchedule {
+  id           Int            @id @default(autoincrement())
+  uuid         String         @unique @default(uuid())
+  examId       Int
+  exam         Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  classId      Int
+  class        Class          @relation(fields: [classId], references: [id], onDelete: Cascade)
+  sectionId    Int?
+  section      Section?       @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  subjectId    Int
+  subject      Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  examDate     DateTime
+  startTime    String
+  endTime      String
+  classroom    String?
+  maxMarks     Int            @default(100)
+  passingMarks Int            @default(40)
+  createdBy    Int
+  createdByUser User           @relation("ExamScheduleCreatedBy", fields: [createdBy], references: [id])
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
+
+  marks        Mark[]
+
+  @@unique([examId, classId, sectionId, subjectId])
+  @@map("exam_schedules")
+}
+
+model Question {
+  id           Int             @id @default(autoincrement())
+  uuid         String          @unique @default(uuid())
+  subjectId    Int
+  subject      Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  classId      Int?
+  class        Class?          @relation(fields: [classId], references: [id], onDelete: SetNull)
+  questionText String
+  questionType QuestionType
+  difficulty   DifficultyLevel
+  options      String[]
+  correctAnswer String?
+  marks        Int             @default(1)
+  isActive     Boolean         @default(true)
+  createdBy    Int
+  createdByUser User           @relation("QuestionCreatedBy", fields: [createdBy], references: [id])
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  deletedAt    DateTime?
+
+  @@map("questions")
+}
+
+model Mark {
+  id             Int          @id @default(autoincrement())
+  uuid           String       @unique @default(uuid())
+  examScheduleId Int
+  examSchedule   ExamSchedule @relation(fields: [examScheduleId], references: [id], onDelete: Cascade)
+  studentId      Int
+  student        StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  marksObtained  Decimal      @db.Decimal(5, 2)
+  isAbsent       Boolean      @default(false)
+  remarks        String?
+  gradedBy       Int
+  gradedByUser   User         @relation("MarksGradedBy", fields: [gradedBy], references: [id])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+
+  @@unique([examScheduleId, studentId])
+  @@map("marks")
+}
+
+model Result {
+  id                 Int            @id @default(autoincrement())
+  uuid               String         @unique @default(uuid())
+  examId             Int
+  exam               Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId          Int
+  student            StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  totalMaxMarks      Int
+  totalObtainedMarks Decimal        @db.Decimal(6, 2)
+  percentage         Decimal        @db.Decimal(5, 2)
+  grade              String?
+  gpa                Decimal?       @db.Decimal(3, 2)
+  status             ResultStatus   @default(PENDING)
+  remarks            String?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  deletedAt          DateTime?
+
+  @@unique([examId, studentId])
+  @@map("results")
+}
+
+model ReportCard {
+  id                   Int            @id @default(autoincrement())
+  uuid                 String         @unique @default(uuid())
+  examId               Int
+  exam                 Exam           @relation(fields: [examId], references: [id], onDelete: Cascade)
+  studentId            Int
+  student              StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  attendancePercentage Decimal?       @db.Decimal(5, 2)
+  rank                 Int?
+  teacherRemarks       String?
+  principalRemarks     String?
+  isPublished          Boolean        @default(false)
+  publishedAt          DateTime?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  deletedAt            DateTime?
+
+  @@unique([examId, studentId])
+  @@map("report_cards")
+}
+
+enum FeeFrequency {
+  ONCE
+  MONTHLY
+  QUARTERLY
+  SEMESTER
+  YEARLY
+}
+
+enum InvoiceStatus {
+  UNPAID
+  PARTIALLY_PAID
+  PAID
+  VOID
+  OVERDUE
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  CARD
+  ONLINE
+}
+
+model FeeStructure {
+  id           Int          @id @default(autoincrement())
+  uuid         String       @unique @default(uuid())
+  name         String
+  amount       Decimal      @db.Decimal(10, 2)
+  classId      Int?
+  class        Class?       @relation(fields: [classId], references: [id], onDelete: Cascade)
+  academicYear String
+  frequency    FeeFrequency @default(MONTHLY)
+  isActive     Boolean      @default(true)
+  createdBy    Int
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  deletedAt    DateTime?
+
+  invoices     Invoice[]
+
+  @@map("fee_structures")
+}
+
+model Invoice {
+  id             Int           @id @default(autoincrement())
+  uuid           String        @unique @default(uuid())
+  invoiceNumber  String        @unique
+  studentId      Int
+  student        StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  feeStructureId Int?
+  feeStructure   FeeStructure? @relation(fields: [feeStructureId], references: [id], onDelete: SetNull)
+  title          String
+  amount         Decimal       @db.Decimal(10, 2)
+  dueDate        DateTime
+  status         InvoiceStatus @default(UNPAID)
+  paidAmount     Decimal       @db.Decimal(10, 2) @default(0.00)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  payments       Payment[]
+
+  @@map("invoices")
+}
+
+model Payment {
+  id              Int           @id @default(autoincrement())
+  uuid            String        @unique @default(uuid())
+  invoiceId       Int
+  invoice         Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amountPaid      Decimal       @db.Decimal(10, 2)
+  paymentDate     DateTime      @default(now())
+  paymentMethod   PaymentMethod @default(CASH)
+  referenceNumber String?
+  recordedBy      Int
+  recordedByUser  User          @relation("PaymentRecordedBy", fields: [recordedBy], references: [id])
+  remarks         String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  @@map("payments")
+}
+
+model Notification {
+  id        Int       @id @default(autoincrement())
+  uuid      String    @unique @default(uuid())
+  userId    Int
+  user      User      @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  isRead    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  readAt    DateTime?
+
+  @@map("notifications")
+}
+
+model Announcement {
+  id             Int            @id @default(autoincrement())
+  uuid           String         @unique @default(uuid())
+  title          String
+  content        String
+  targetAudience TargetAudience @default(ALL)
+  classId        Int?
+  class          Class?         @relation(fields: [classId], references: [id], onDelete: SetNull)
+  createdBy      Int
+  createdByUser  User           @relation("AnnouncementCreatedBy", fields: [createdBy], references: [id])
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  @@map("announcements")
+}
+
+model Message {
+  id         Int       @id @default(autoincrement())
+  uuid       String    @unique @default(uuid())
+  senderId   Int
+  sender     User      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId Int
+  receiver   User      @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  subject    String?
+  content    String
+  isRead     Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  readAt     DateTime?
+  deletedAt  DateTime?
+
+  @@map("messages")
+}
+
+model Setting {
+  id          Int      @id @default(autoincrement())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int?
+  user        User?    @relation("UserAuditLogs", fields: [userId], references: [id], onDelete: SetNull)
+  action      String
+  entityName  String
+  entityId    String?
+  oldValue    Json?
+  newValue    Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now())
+
+  @@map("audit_logs")
+}
+
+model Upload {
+  id             Int      @id @default(autoincrement())
+  uuid           String   @unique @default(uuid())
+  fileName       String
+  fileUrl        String
+  fileType       String
+  fileSize       Int
+  uploadedBy     Int
+  uploadedByUser User     @relation("UserUploads", fields: [uploadedBy], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+
+  @@map("uploads")
+}
+
+model SmsTeacher {
+  id             Int        @id @default(autoincrement())
+  firstName      String
+  lastName       String
+  email          String     @unique
+  phone          String?
+  gender         String
+  qualification  String
+  specialization String
+  joiningDate    DateTime
+  address        String?
+  status         String     @default("Active")
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  classes        SmsClass[]
+
+  @@map("sms_teachers")
+}
+
+model SmsClass {
+  id             Int         @id @default(autoincrement())
+  className      String
+  section        String
+  academicYear   String
+  classTeacherId Int?
+  classTeacher   SmsTeacher? @relation(fields: [classTeacherId], references: [id], onDelete: SetNull)
+  capacity       Int
+  status         String      @default("Active")
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  students       SmsStudent[]
+
+  @@map("sms_classes")
+}
+
+model SmsParent {
+  id           Int          @id @default(autoincrement())
+  fatherName   String
+  motherName   String
+  email        String       @unique
+  phone        String
+  occupation   String?
+  address      String?
+  status       String       @default("Active")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  students     SmsStudent[]
+
+  @@map("sms_parents")
+}
+
+model SmsStudent {
+  id              Int        @id @default(autoincrement())
+  admissionNumber String     @unique
+  firstName       String
+  lastName        String
+  gender          String
+  dateOfBirth     DateTime
+  bloodGroup      String?
+  address         String?
+  photo           String?
+  status          String     @default("Active")
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  classId         Int
+  class           SmsClass   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  parentId        Int
+  parent          SmsParent  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+
+  @@map("sms_students")
+}
